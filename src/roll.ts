@@ -1,7 +1,7 @@
 import { rollDnd, rollVampire, rollHunter, rollMage } from './dice';
 import type { System } from './supabase';
 
-export type Roll = ReturnType<typeof rollDnd | typeof rollVampire | typeof rollHunter | typeof rollMage>;
+export type Roll = ReturnType<typeof rollDnd | typeof rollVampire | typeof rollHunter | typeof rollMage> & { label?: string };
 type Field = { key: string; label: string; value: number; min: number; max: number };
 const f = (key: string, label: string, value: number, min = 0, max = 30): Field => ({ key, label, value, min, max });
 
@@ -22,9 +22,13 @@ export function roll(system: System, v: Record<string, number>, flags: Record<st
 }
 
 export function describe(r: Roll): string {
+  return (r.label ? `${r.label}: ` : '') + result(r);
+}
+
+function result(r: Roll): string {
   const d = (a: number[]) => `[${a.join(', ')}]`;
   switch (r.system) {
-    case 'dnd2024': return `d20 ${d(r.dice)} → total ${r.total}: ${r.success ? 'sucesso' : 'falha'}`
+    case 'dnd2024': return `d20 ${d(r.dice)} → total ${r.total}` + (r.success === undefined ? '' : r.success ? ': sucesso' : ': falha')
       + (r.natural === 20 ? ' (20 natural)' : r.natural === 1 ? ' (1 natural)' : '');
     case 'v5': return `${d(r.normal)} Fome ${d(r.hunger)} → ${r.successes} sucesso(s): `
       + (r.messyCritical ? 'crítico confuso' : r.critical ? 'crítico' : r.bestialFailure ? 'falha bestial' : r.success ? 'sucesso' : 'falha');

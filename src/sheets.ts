@@ -23,6 +23,7 @@ export const SHEETS: Record<System, Block[]> = {
     of('text', 'Personagem', 'Classe, Subclasse, Espécie, Antecedente, Alinhamento'),
     of('number', 'Valores de atributo', 'Força, Destreza, Constituição, Inteligência, Sabedoria, Carisma'),
     of('number', 'Combate', 'Nível, Classe de Armadura, Pontos de Vida máximos, Pontos de Vida atuais, Deslocamento, Bônus de Proficiência'),
+    of('check', 'Salvaguardas', 'Força, Destreza, Constituição, Inteligência, Sabedoria, Carisma'),
     of('check', 'Proficiência em perícias', 'Acrobacia, Arcanismo, Atletismo, Atuação, Enganação, Furtividade, História, Intimidação, Intuição, Investigação, Lidar com Animais, Medicina, Natureza, Percepção, Persuasão, Prestidigitação, Religião, Sobrevivência'),
     of('area', 'Anotações', 'Talentos e características, Magias, Equipamento, História'),
   ],
@@ -53,4 +54,12 @@ export const SHEETS: Record<System, Block[]> = {
     of('number', 'Roda', 'Quintessência, Paradoxo'),
     of('area', 'Anotações', 'Antecedentes, Qualidades e defeitos, Foco e instrumentos, Equipamento, História'),
   ],
+};
+
+/** Atributo usado por cada perícia do D&D. */
+export const DND_SKILLS: Record<string, string> = {
+  Acrobacia: 'Destreza', Arcanismo: 'Inteligência', Atletismo: 'Força', Atuação: 'Carisma', Enganação: 'Carisma',
+  Furtividade: 'Destreza', História: 'Inteligência', Intimidação: 'Carisma', Intuição: 'Sabedoria', Investigação: 'Inteligência',
+  'Lidar com Animais': 'Sabedoria', Medicina: 'Sabedoria', Natureza: 'Inteligência', Percepção: 'Sabedoria', Persuasão: 'Carisma',
+  Prestidigitação: 'Destreza', Religião: 'Inteligência', Sobrevivência: 'Sabedoria',
 };

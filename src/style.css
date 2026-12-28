@@ -46,3 +46,32 @@ legend { padding-inline: 6px; }
 .save { position: sticky; bottom: 0; padding: 8px 0; background: var(--bg); }
 .save button { width: 100%; }
 [role=alert] { color: #ff6b5e; } [data-system=dnd2024] [role=alert] { color: #9b1c10; }
+.pick { border-color: transparent; background: none; padding: 4px 6px; font-family: var(--body); font-size: inherit; text-align: left; }
+.die { padding: 2px 6px; flex: none; }
+.trait > label:not(.check) { flex: 1; }
+.save .row { margin: 0 0 8px; }
+.save { max-height: 40dvh; overflow-y: auto; }
+.gallery { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+figure { margin: 0; min-width: 0; }
+.thumb { width: 100%; padding: 0; }
+.thumb img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.zoom { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: 1fr auto; gap: 8px; padding: 12px; background: #000e; }
+.zoom img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.window { position: fixed; z-index: 10; display: flex; flex-direction: column; background: var(--bg); border: 3px double var(--accent); box-shadow: 0 8px 32px #000a; }
+.window[hidden] { display: none; }
+.window .body { overflow: auto; padding: 0 8px; flex: 1; min-height: 0; }
+.bar { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: var(--panel); user-select: none; }
+@media (min-width: 700px) {
+  .window { left: var(--x); top: var(--y); width: 420px; height: 75dvh; min-width: 300px; min-height: 240px; max-width: 95vw; max-height: 95dvh; resize: both; overflow: hidden; }
+  .bar { cursor: move; touch-action: none; }
+}
+@media (max-width: 699px) {
+  .window { left: 0; right: 0; bottom: 0; height: 52dvh; }
+  .with-window { padding-bottom: 54dvh; }
+  .with-window h1, .with-window > p { display: none; }
+  .with-window ul { height: 22dvh; }
+  .window .save { max-height: 22dvh; }
+}
+.save .row label { display: flex; gap: 6px; align-items: center; width: auto; }
+.save .row input[type=number] { width: 4.5em; padding-block: 4px; }
+@media (min-width: 900px) { main.with-window { margin: 0 448px 0 auto; } }

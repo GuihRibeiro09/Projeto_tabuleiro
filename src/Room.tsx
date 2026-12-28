@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, SYSTEMS, type Campaign } from './supabase';
 import { Sheets } from './Sheets';
+import { Gallery } from './Gallery';
 import { FIELDS, roll, describe, type Roll } from './roll';
 
 type Message = { id: number; author: string; body: string | null; roll: Roll | null };
@@ -8,7 +9,30 @@ type Message = { id: number; author: string; body: string | null; roll: Roll | n
 export function Room({ campaign, name, onBack }: { campaign: Campaign; name: string; onBack: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'mesa' | 'fichas'>('mesa');
+  const [tab, setTab] = useState<'mesa' | 'fichas' | 'galeria'>('mesa');
+  const [floating, setFloating] = useState(false);
+  const [pos, setPos] = useState(() => ({ x: Math.max(16, window.innerWidth - 436), y: 16 }));
+  const [gm, setGm] = useState(false);
+  const chat = useRef<HTMLUListElement>(null);
+
+  useEffect(() => { chat.current?.scrollTo({ top: chat.current.scrollHeight }); }, [messages, tab, floating]);
+  useEffect(() => {
+    supabase.auth.getUser().then(async ({ data }) => {
+      const me = await supabase.from('members').select('role')
+        .eq('campaign_id', campaign.id).eq('user_id', data.user?.id).maybeSingle();
+      setGm(me.data?.role === 'gm');
+    });
+  }, [campaign.id]);
+
+  function drag(e: React.PointerEvent) {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const dx = e.clientX - pos.x, dy = e.clientY - pos.y;
+    const move = (m: PointerEvent) => setPos({
+      x: Math.min(Math.max(0, m.clientX - dx), window.innerWidth - 120),
+      y: Math.min(Math.max(0, m.clientY - dy), window.innerHeight - 60) });
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  }
 
   useEffect(() => {
     document.documentElement.dataset.system = campaign.system;
@@ -51,16 +75,22 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
   const check = (key: string, label: string) => <label key={key}><input type="checkbox" name={key} /> {label}</label>;
 
   return (
-    <main>
+    <main className={floating ? 'with-window' : ''}>
       <header><button onClick={onBack}>Voltar</button><h1>{campaign.name}</h1></header>
       <p>{SYSTEMS[campaign.system]}. Convite: <code>{campaign.invite_code}</code></p>
       <nav className="tabs">
-        <button aria-pressed={tab === 'mesa'} onClick={() => setTab('mesa')}>Mesa</button>
-        <button aria-pressed={tab === 'fichas'} onClick={() => setTab('fichas')}>Fichas</button>
+        {(['mesa', 'fichas', 'galeria'] as const).filter(t => !(floating && t === 'fichas')).map(t =>
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{{ mesa: 'Mesa', fichas: 'Fichas', galeria: 'Galeria' }[t]}</button>)}
+        <button onClick={() => { setFloating(!floating); setTab('mesa'); }}>{floating ? 'Fechar janela' : 'Ficha em janela'}</button>
       </nav>
-      <div hidden={tab !== 'fichas'}><Sheets campaign={campaign} /></div>
+      <div className={floating ? 'window' : ''} hidden={!floating && tab !== 'fichas'}
+        style={{ '--x': `${pos.x}px`, '--y': `${pos.y}px` } as React.CSSProperties}>
+        {floating && <div className="bar" onPointerDown={drag}><b>Ficha</b><button onClick={() => setFloating(false)}>Fechar</button></div>}
+        <div className="body"><Sheets campaign={campaign} onRoll={r => send({ roll: r })} /></div>
+      </div>
+      <div hidden={tab !== 'galeria'}><Gallery campaign={campaign} gm={gm} active={tab === 'galeria'} /></div>
       <div hidden={tab !== 'mesa'}>
-      <ul>{messages.map(m => <li key={m.id}><b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
+      <ul ref={chat}>{messages.map(m => <li key={m.id}><b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
       {error && <p role="alert">{error}</p>}
       <form onSubmit={say} className="row"><input name="body" placeholder="Mensagem" autoComplete="off" /><button>Enviar</button></form>
       <form onSubmit={throwDice} className="row">
