@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, SYSTEMS, type Campaign } from './supabase';
+import { Sheets } from './Sheets';
 import { FIELDS, roll, describe, type Roll } from './roll';
 
 type Message = { id: number; author: string; body: string | null; roll: Roll | null };
@@ -7,6 +8,12 @@ type Message = { id: number; author: string; body: string | null; roll: Roll | n
 export function Room({ campaign, name, onBack }: { campaign: Campaign; name: string; onBack: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState('');
+  const [tab, setTab] = useState<'mesa' | 'fichas'>('mesa');
+
+  useEffect(() => {
+    document.documentElement.dataset.system = campaign.system;
+    return () => { delete document.documentElement.dataset.system; };
+  }, [campaign.system]);
 
   useEffect(() => {
     const merge = (incoming: Message[]) => setMessages(old =>
@@ -47,6 +54,12 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
     <main>
       <header><button onClick={onBack}>Voltar</button><h1>{campaign.name}</h1></header>
       <p>{SYSTEMS[campaign.system]}. Convite: <code>{campaign.invite_code}</code></p>
+      <nav className="tabs">
+        <button aria-pressed={tab === 'mesa'} onClick={() => setTab('mesa')}>Mesa</button>
+        <button aria-pressed={tab === 'fichas'} onClick={() => setTab('fichas')}>Fichas</button>
+      </nav>
+      <div hidden={tab !== 'fichas'}><Sheets campaign={campaign} /></div>
+      <div hidden={tab !== 'mesa'}>
       <ul>{messages.map(m => <li key={m.id}><b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
       {error && <p role="alert">{error}</p>}
       <form onSubmit={say} className="row"><input name="body" placeholder="Mensagem" autoComplete="off" /><button>Enviar</button></form>
@@ -57,6 +70,7 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
         {campaign.system === 'm20' && check('specialty', 'Especialidade')}
         <button>Rolar</button>
       </form>
+      </div>
     </main>
   );
 }

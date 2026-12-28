@@ -30,7 +30,7 @@ export function Lobby({ name, onOpen }: { name: string; onOpen: (c: Campaign) =>
       <header><h1>Olá, {name}</h1><button onClick={() => supabase.auth.signOut()}>Sair</button></header>
       {error && <p role="alert">{error}</p>}
       <h2>Suas campanhas</h2>
-      {list.map(c => <button key={c.id} className="card" onClick={() => onOpen(c)}><b>{c.name}</b> {SYSTEMS[c.system]}</button>)}
+      {list.map(c => <button key={c.id} className="card" data-system={c.system} onClick={() => onOpen(c)}><b>{c.name}</b> {SYSTEMS[c.system]}</button>)}
       <h2>Entrar com convite</h2>
       <form onSubmit={join} className="stack"><input name="code" placeholder="Código do convite" required /><button>Entrar</button></form>
       <h2>Nova campanha</h2>
