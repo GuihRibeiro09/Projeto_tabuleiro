@@ -1,0 +1,8 @@
+import { createClient } from '@supabase/supabase-js';
+export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+
+export type System = 'dnd2024' | 'v5' | 'h5' | 'm20';
+export const SYSTEMS: Record<System, string> = {
+  dnd2024: 'D&D (2024)', v5: 'Vampiro: A Máscara', h5: 'Caçador: A Revanche', m20: 'Mago: A Ascensão',
+};
+export type Campaign = { id: string; name: string; system: System; invite_code: string };

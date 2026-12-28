@@ -1,0 +1,12 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+main { max-width: 640px; margin: auto; padding: 16px; }
+header, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-block: 8px; }
+.stack { display: grid; gap: 8px; }
+input, select, button { font: inherit; padding: 8px; }
+input[type=number] { display: block; width: 6em; }
+.card { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
+.link { background: none; border: 0; text-decoration: underline; }
+ul { list-style: none; padding: 0; height: 45dvh; overflow-y: auto; border: 1px solid #8886; }
+li { padding: 6px 8px; overflow-wrap: anywhere; }
+[role=alert] { color: #d33; }
