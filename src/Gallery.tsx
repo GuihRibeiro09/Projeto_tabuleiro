@@ -3,7 +3,7 @@ import { supabase, type Campaign } from './supabase';
 
 type Image = { id: string; title: string; kind: 'mapa' | 'personagem'; path: string; visible: boolean; url?: string };
 
-export function Gallery({ campaign, gm, active }: { campaign: Campaign; gm: boolean; active: boolean }) {
+export function Gallery({ campaign, gm, active, onChange }: { campaign: Campaign; gm: boolean; active: boolean; onChange: () => void }) {
   const [images, setImages] = useState<Image[]>([]);
   const [zoom, setZoom] = useState<Image | null>(null);
   const [status, setStatus] = useState('');
@@ -24,7 +24,7 @@ export function Gallery({ campaign, gm, active }: { campaign: Campaign; gm: bool
     return () => { supabase.removeChannel(channel.current!); };
   }, [campaign.id]);
   useEffect(() => { if (active) load(); }, [active, campaign.id]);
-  const changed = () => { channel.current?.send({ type: 'broadcast', event: 'mudou', payload: {} }); load(); };
+  const changed = () => { channel.current?.send({ type: 'broadcast', event: 'mudou', payload: {} }); load(); onChange(); };
 
   async function upload(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -1,76 +1,32 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, type Campaign } from './supabase';
-import { useTable, type Scene, type Token } from './table';
-import { Board, type Tool } from './Board';
-import { Gallery } from './Gallery';
-import { Sheets } from './Sheets';
-import { FIELDS, roll, describe, type Roll } from './roll';
+import type { useTable, Scene, Token } from './table';
+import { describe, type Roll } from './roll';
+import { DiceFields, rollForm } from './Chat';
 
-type Panel = 'cenas' | 'tokens' | 'turnos' | 'dados' | 'fichas' | 'notas' | 'imagens';
 type Initiative = { list: { name: string; value: number }[]; turn: number };
 type Send = (content: { body?: string; roll?: Roll }) => void;
+type Table = ReturnType<typeof useTable>;
 
-const PANELS: Record<Panel, string> = { cenas: 'Cenas', tokens: 'Tokens', turnos: 'Iniciativa', dados: 'Dados secretos', fichas: 'Fichas', notas: 'Notas', imagens: 'Imagens' };
-const TOOLS: Record<Tool, string> = { mover: 'Mover', revelar: 'Revelar névoa', esconder: 'Cobrir', medir: 'Régua' };
-
-export function GmTable({ campaign, send, onClose }: { campaign: Campaign; send: Send; onClose: () => void }) {
-  const { scenes, tokens, images, error, commit } = useTable(campaign.id, true);
-  const [panel, setPanel] = useState<Panel>('cenas');
-  const [tool, setTool] = useState<Tool>('mover');
-  const [zoom, setZoom] = useState(100);
-  const [sceneId, setSceneId] = useState('');
-  const [selected, setSelected] = useState('');
-  const scene = scenes.find(s => s.id === sceneId) ?? scenes.find(s => s.active) ?? scenes[0];
-  const here = tokens.filter(t => t.scene_id === scene?.id);
-  const token = here.find(t => t.id === selected);
-
-  const patchScene = (patch: Partial<Scene>) => commit(supabase.from('scenes').update(patch).eq('id', scene.id));
-  const patchToken = (id: string, patch: Partial<Token>) => commit(supabase.from('tokens').update(patch).eq('id', id));
-
+export function ScenesPanel({ campaign, table, scene, onPick, onMode }: {
+  campaign: Campaign; table: Table; scene?: Scene; onPick: (id: string) => void; onMode: () => void;
+}) {
+  const { scenes, images, commit, error } = table;
+  const patchScene = (patch: Partial<Scene>) => commit(supabase.from('scenes').update(patch).eq('id', scene!.id));
   async function addScene(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget, id = crypto.randomUUID();
     if (await commit(supabase.from('scenes').insert({ id, campaign_id: campaign.id, name: new FormData(form).get('name') }))) {
-      form.reset(); setSceneId(id);
+      form.reset(); onPick(id);
     }
   }
   async function show() {
     if (await commit(supabase.from('scenes').update({ active: false }).eq('campaign_id', campaign.id).eq('active', true)))
       await patchScene({ active: true });
   }
-  async function addToken(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget, f = new FormData(form);
-    if (await commit(supabase.from('tokens').insert({
-      campaign_id: campaign.id, scene_id: scene.id, label: f.get('label'), color: f.get('color'),
-      image_id: f.get('image') || null, hidden: f.has('hidden'),
-    }))) form.reset();
-  }
-
-  return (
-    <div className="vtt">
-      <header className="vtt-top">
-        <button onClick={onClose}>Sair</button>
-        <b>Mesa do Narrador</b>
-        {scene && <>
-          {(Object.keys(TOOLS) as Tool[]).map(t => <button key={t} aria-pressed={tool === t}
-            disabled={!scene.fog && (t === 'revelar' || t === 'esconder')} onClick={() => setTool(t)}>{TOOLS[t]}</button>)}
-          <label className="check">Zoom <input type="range" min={50} max={300} value={zoom} onChange={e => setZoom(Number(e.target.value))} /></label>
-        </>}
-      </header>
-      <div className="vtt-map">
-        {scene ? <Board scene={scene} tokens={here} images={images} gm tool={tool} zoom={zoom} metric={campaign.system === 'dnd2024'}
-          selected={selected} onSelect={id => { setSelected(id); setPanel('tokens'); }}
-          onMove={(id, x, y) => patchToken(id, { x, y })} onFog={revealed => patchScene({ revealed })} />
-          : <p>Crie a primeira cena na aba Cenas. O mapa vem da aba Imagens.</p>}
-      </div>
-      <aside className="vtt-side">
-        <nav className="tabs">{(Object.keys(PANELS) as Panel[]).map(p =>
-          <button key={p} aria-pressed={panel === p} onClick={() => setPanel(p)}>{PANELS[p]}</button>)}</nav>
-        {error && <p role="alert">{error}</p>}
-
-        <div hidden={panel !== 'cenas'}>
-          {scenes.map(s => <button key={s.id} className="card" aria-pressed={s.id === scene?.id} onClick={() => setSceneId(s.id)}>
+  return <>
+    {error && <p role="alert">{error}</p>}
+          {scenes.map(s => <button key={s.id} className="card" aria-pressed={s.id === scene?.id} onClick={() => onPick(s.id)}>
             {s.name}{s.active && ' (em exibição)'}</button>)}
           {scene && <fieldset><legend>{scene.name}</legend>
             <button onClick={show} disabled={scene.active}>Mostrar aos jogadores</button>
@@ -81,13 +37,27 @@ export function GmTable({ campaign, send, onClose }: { campaign: Campaign; send:
             </select></label>
             <label>Casas na largura<input key={scene.id} type="number" min={5} max={80} defaultValue={scene.cols}
               onBlur={e => { const cols = Math.min(80, Math.max(5, Math.round(Number(e.target.value)) || 20)); if (cols !== scene.cols) patchScene({ cols, revealed: [] }); }} /></label>
-            <label className="check"><input type="checkbox" checked={scene.fog} onChange={e => { patchScene({ fog: e.target.checked }); setTool('mover'); }} /> Névoa de guerra</label>
+            <label className="check"><input type="checkbox" checked={scene.fog} onChange={e => { patchScene({ fog: e.target.checked }); onMode(); }} /> Névoa de guerra</label>
             <button onClick={() => confirm(`Apagar a cena "${scene.name}"?`) && commit(supabase.from('scenes').delete().eq('id', scene.id))}>Apagar cena</button>
           </fieldset>}
           <form onSubmit={addScene} className="stack"><input name="name" placeholder="Nome da nova cena" required /><button>Criar cena</button></form>
-        </div>
+  </>;
+}
 
-        <div hidden={panel !== 'tokens'}>
+export function TokensPanel({ campaign, table, scene, selected }: { campaign: Campaign; table: Table; scene?: Scene; selected: string }) {
+  const { tokens, images, commit, error } = table;
+  const token = tokens.find(t => t.id === selected && t.scene_id === scene?.id);
+  const patchToken = (id: string, patch: Partial<Token>) => commit(supabase.from('tokens').update(patch).eq('id', id));
+  async function addToken(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget, f = new FormData(form);
+    if (await commit(supabase.from('tokens').insert({
+      campaign_id: campaign.id, scene_id: scene!.id, label: f.get('label'), color: f.get('color'),
+      image_id: f.get('image') || null, hidden: f.has('hidden'),
+    }))) form.reset();
+  }
+  return <>
+    {error && <p role="alert">{error}</p>}
           {token && <fieldset><legend>{token.label}</legend>
             <button onClick={() => patchToken(token.id, { hidden: !token.hidden })}>{token.hidden ? 'Mostrar aos jogadores' : 'Esconder dos jogadores'}</button>
             <label>Tamanho em casas<select value={token.size} onChange={e => patchToken(token.id, { size: Number(e.target.value) })}>
@@ -102,19 +72,10 @@ export function GmTable({ campaign, send, onClose }: { campaign: Campaign; send:
             <label className="check"><input name="hidden" type="checkbox" /> Começar escondido</label>
             <button>Adicionar token</button>
           </form> : <p>Crie uma cena primeiro.</p>}
-        </div>
-
-        <div hidden={panel !== 'turnos'}><Turns campaign={campaign} send={send} /></div>
-        <div hidden={panel !== 'dados'}><SecretDice campaign={campaign} send={send} /></div>
-        <div hidden={panel !== 'fichas'}>{panel === 'fichas' && <Sheets campaign={campaign} onRoll={r => send({ roll: r })} />}</div>
-        <div hidden={panel !== 'notas'}><Notes campaign={campaign} /></div>
-        <div hidden={panel !== 'imagens'}><Gallery campaign={campaign} gm active={panel === 'imagens'} /></div>
-      </aside>
-    </div>
-  );
+  </>;
 }
 
-function Turns({ campaign, send }: { campaign: Campaign; send: Send }) {
+export function Turns({ campaign, send }: { campaign: Campaign; send: Send }) {
   const [state, setState] = useState<Initiative>({ list: [], turn: 0 });
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -163,22 +124,17 @@ function Turns({ campaign, send }: { campaign: Campaign; send: Send }) {
   </>;
 }
 
-function SecretDice({ campaign, send }: { campaign: Campaign; send: Send }) {
+export function SecretDice({ campaign, send }: { campaign: Campaign; send: Send }) {
   const [log, setLog] = useState<{ id: string; roll: Roll; shown: boolean }[]>([]);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
-    const values = Object.fromEntries(FIELDS[campaign.system].map(f => [f.key, Number(d.get(f.key))]));
-    const result = roll(campaign.system, values, { advantage: d.has('advantage'), disadvantage: d.has('disadvantage'), specialty: d.has('specialty') });
+    const result = rollForm(campaign, e.currentTarget);
     setLog(l => [{ id: crypto.randomUUID(), roll: result, shown: false }, ...l]);
   }
-  const check = (key: string, label: string) => <label key={key} className="check"><input type="checkbox" name={key} /> {label}</label>;
   return <>
-    <p>Só você vê estas rolagens. Elas somem ao sair da Mesa do Narrador.</p>
+    <p>Só você vê estas rolagens. Elas somem ao sair da sala.</p>
     <form onSubmit={submit} className="stack">
-      {FIELDS[campaign.system].map(f => <label key={f.key}>{f.label}<input type="number" name={f.key} defaultValue={f.value} min={f.min} max={f.max} required /></label>)}
-      {campaign.system === 'dnd2024' && [check('advantage', 'Vantagem'), check('disadvantage', 'Desvantagem')]}
-      {campaign.system === 'm20' && check('specialty', 'Especialidade')}
+      <DiceFields campaign={campaign} />
       <button>Rolar em segredo</button>
     </form>
     {log.map(entry => <p key={entry.id}>{describe(entry.roll)}{' '}
@@ -187,7 +143,7 @@ function SecretDice({ campaign, send }: { campaign: Campaign; send: Send }) {
   </>;
 }
 
-function Notes({ campaign }: { campaign: Campaign }) {
+export function Notes({ campaign }: { campaign: Campaign }) {
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState('');
   const loaded = useRef(false);

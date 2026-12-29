@@ -44,5 +44,5 @@ export function useTable(campaignId: string, active: boolean) {
     await load();
     return !error;
   }
-  return { ...data, error, commit };
+  return { ...data, error, commit, reload: () => commit(Promise.resolve({ error: null })) };
 }
