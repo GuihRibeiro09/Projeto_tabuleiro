@@ -130,3 +130,10 @@ figure { margin: 0; min-width: 0; }
 @media (max-width: 480px) { .logo h1 { font-size: 1.8rem; } .top { flex-wrap: nowrap; } .logo img { width: 48px; height: 48px; } }
 [hidden] { display: none !important; }
 .win select, .win input:not([type=checkbox]):not([type=range]) { margin-bottom: 4px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.actions button { font-size: .8rem; padding: 4px 10px; }
+.settings { width: min(460px, calc(100% - 24px)); max-height: 90dvh; overflow: auto; color: var(--ink); }
+.settings::backdrop { background: #000b; }
+.settings .top { display: flex; margin-top: 0; }
+.settings fieldset { gap: 8px; }
+.settings > button, .settings form button { margin-top: 4px; }

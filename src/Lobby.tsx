@@ -1,10 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, SYSTEMS, type Campaign } from './supabase';
 import { Logo, Emblem } from './Brand';
+import { SettingsDialog } from './SettingsDialog';
 
 export function Lobby({ name, userId, onOpen }: { name: string; userId: string; onOpen: (c: Campaign) => void }) {
   const [list, setList] = useState<Campaign[]>([]);
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState('');
+  const edited = list.find(c => c.id === editing);
   async function load() {
     const { data, error } = await supabase.from('campaigns').select('*').order('name');
     if (error) setError(error.message); else setList(data);
@@ -53,9 +56,13 @@ export function Lobby({ name, userId, onOpen }: { name: string; userId: string; 
           <button className="card" onClick={() => onOpen(c)}>
             <Emblem system={c.system} /><span><b>{c.name}</b>{SYSTEMS[c.system]}</span>
           </button>
-          {c.owner_id === userId && <button className="delete" onClick={() => destroy(c)}>Excluir sala</button>}
+          {c.owner_id === userId && <div className="actions">
+            <button onClick={() => setEditing(c.id)}>⚙ Configurar</button>
+            <button className="delete" onClick={() => destroy(c)}>Excluir sala</button>
+          </div>}
         </article>)}
       </div>
+      {edited && <SettingsDialog key={edited.id} campaign={edited} onChange={load} onClose={() => setEditing('')} />}
       <h2>Entrar com convite</h2>
       <form onSubmit={join} className="stack"><input name="code" placeholder="Código do convite" required /><button>Entrar</button></form>
       <h2>Nova campanha</h2>
