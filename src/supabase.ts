@@ -6,3 +6,4 @@ export const SYSTEMS: Record<System, string> = {
   dnd2024: 'D&D (2024)', v5: 'Vampiro: A Máscara', h5: 'Caçador: A Revanche', m20: 'Mago: A Ascensão',
 };
 export type Campaign = { id: string; name: string; system: System; invite_code: string; owner_id: string };
+export type Member = { user_id: string; name: string; role: 'gm' | 'player'; can_chat: boolean; can_sheets: boolean; can_move: boolean };

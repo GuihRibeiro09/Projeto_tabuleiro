@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { supabase, type Campaign } from './supabase';
+import { supabase, type Campaign, type Member } from './supabase';
 import type { useTable, Scene, Token } from './table';
 import { describe, type Roll } from './roll';
 import { DiceFields, rollForm } from './Chat';
@@ -44,7 +44,9 @@ export function ScenesPanel({ campaign, table, scene, onPick, onMode }: {
   </>;
 }
 
-export function TokensPanel({ campaign, table, scene, selected }: { campaign: Campaign; table: Table; scene?: Scene; selected: string }) {
+export function TokensPanel({ campaign, table, scene, selected, members }: {
+  campaign: Campaign; table: Table; scene?: Scene; selected: string; members: Member[];
+}) {
   const { tokens, images, commit, error } = table;
   const token = tokens.find(t => t.id === selected && t.scene_id === scene?.id);
   const patchToken = (id: string, patch: Partial<Token>) => commit(supabase.from('tokens').update(patch).eq('id', id));
@@ -62,6 +64,10 @@ export function TokensPanel({ campaign, table, scene, selected }: { campaign: Ca
             <button onClick={() => patchToken(token.id, { hidden: !token.hidden })}>{token.hidden ? 'Mostrar aos jogadores' : 'Esconder dos jogadores'}</button>
             <label>Tamanho em casas<select value={token.size} onChange={e => patchToken(token.id, { size: Number(e.target.value) })}>
               {[1, 2, 3, 4, 5, 6].map(n => <option key={n}>{n}</option>)}</select></label>
+            <label>Quem controla<select value={token.owner_id ?? ''} onChange={e => patchToken(token.id, { owner_id: e.target.value || null })}>
+              <option value="">Só o narrador</option>
+              {members.filter(m => m.role === 'player').map(m => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
+            </select></label>
             <button onClick={() => commit(supabase.from('tokens').delete().eq('id', token.id))}>Remover token</button>
           </fieldset>}
           {scene ? <form onSubmit={addToken} className="stack">

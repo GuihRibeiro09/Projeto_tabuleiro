@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
 
 export type Scene = { id: string; name: string; image_id: string | null; cols: number; active: boolean; fog: boolean; revealed: string[] };
-export type Token = { id: string; scene_id: string; image_id: string | null; label: string; color: string; x: number; y: number; size: number; hidden: boolean };
+export type Token = { id: string; scene_id: string; image_id: string | null; label: string; color: string; x: number; y: number; size: number; hidden: boolean; owner_id: string | null };
 export type Picture = { id: string; title: string; kind: string; path: string; url?: string };
 
 /** Cenas, tokens e imagens que o usuário pode ver; recarrega quando alguém avisa que mudou. */
@@ -44,5 +44,5 @@ export function useTable(campaignId: string, active: boolean) {
     await load();
     return !error;
   }
-  return { ...data, error, commit, reload: () => commit(Promise.resolve({ error: null })) };
+  return { ...data, error, commit, refresh: load, reload: () => commit(Promise.resolve({ error: null })) };
 }

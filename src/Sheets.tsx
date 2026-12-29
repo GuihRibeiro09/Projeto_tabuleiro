@@ -7,7 +7,7 @@ import type { Roll } from './roll';
 type Value = string | number | boolean;
 type Character = { id: string; name: string; sheet: Record<string, Value> };
 
-export function Sheets({ campaign, onRoll }: { campaign: Campaign; onRoll: (r: Roll) => void }) {
+export function Sheets({ campaign, onRoll, canEdit }: { campaign: Campaign; onRoll: (r: Roll) => void; canEdit: boolean }) {
   const [picked, setPicked] = useState<{ key: string; label: string }[]>([]);
   const [difficulty, setDifficulty] = useState(campaign.system === 'm20' ? 6 : 2);
   const [mode, setMode] = useState('normal');
@@ -106,8 +106,9 @@ export function Sheets({ campaign, onRoll }: { campaign: Campaign; onRoll: (r: R
     <section>
       <div className="row">
         {list.map(c => <button key={c.id} aria-pressed={current?.id === c.id} onClick={() => open(c)}>{c.name}</button>)}
-        <button onClick={create}>+ Nova ficha</button>
+        {canEdit && <button onClick={create}>+ Nova ficha</button>}
       </div>
+      {!canEdit && <p>O dono da sala desativou a edição de fichas para você.</p>}
       {current && <>
         <label>Nome<input value={current.name} onChange={e => edit({ ...current, name: e.target.value })} /></label>
         {SHEETS[campaign.system].map(b => (
@@ -132,7 +133,7 @@ export function Sheets({ campaign, onRoll }: { campaign: Campaign; onRoll: (r: R
                   </button>
                 </>}
           </div>
-          <button onClick={save} disabled={!dirty || !current.name.trim()}>Salvar ficha</button>
+          <button onClick={save} disabled={!canEdit || !dirty || !current.name.trim()}>Salvar ficha</button>
         </div>
       </>}
       {status && <p role="status">{status}</p>}

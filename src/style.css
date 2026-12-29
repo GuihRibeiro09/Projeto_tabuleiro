@@ -128,3 +128,5 @@ figure { margin: 0; min-width: 0; }
 .delete { font-size: .8rem; padding: 4px 10px; background: none; color: #ff8a80; }
 .room > header { background: var(--panel); box-shadow: 0 2px 12px #0006; }
 @media (max-width: 480px) { .logo h1 { font-size: 1.8rem; } .top { flex-wrap: nowrap; } .logo img { width: 48px; height: 48px; } }
+[hidden] { display: none !important; }
+.win select, .win input:not([type=checkbox]):not([type=range]) { margin-bottom: 4px; }

@@ -45,7 +45,7 @@ export function rollForm(campaign: Campaign, form: HTMLFormElement): Roll {
   return roll(campaign.system, values, { advantage: d.has('advantage'), disadvantage: d.has('disadvantage'), specialty: d.has('specialty') });
 }
 
-export function Chat({ campaign, chat }: { campaign: Campaign; chat: ReturnType<typeof useChat> }) {
+export function Chat({ campaign, chat, allowed }: { campaign: Campaign; chat: ReturnType<typeof useChat>; allowed: boolean }) {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [chat.messages]);
   async function say(e: FormEvent<HTMLFormElement>) {
@@ -56,8 +56,9 @@ export function Chat({ campaign, chat }: { campaign: Campaign; chat: ReturnType<
   return <>
     <ul ref={list}>{chat.messages.map(m => <li key={m.id}><b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
     {chat.error && <p role="alert">{chat.error}</p>}
-    <form onSubmit={say} className="say"><input name="body" placeholder="Mensagem" autoComplete="off" /><button>Enviar</button></form>
-    <details>
+    {!allowed && <p>O dono da sala desativou o chat e as rolagens para você.</p>}
+    <form onSubmit={say} className="say" hidden={!allowed}><input name="body" placeholder="Mensagem" autoComplete="off" /><button>Enviar</button></form>
+    <details key={campaign.system} hidden={!allowed}>
       <summary>Rolar dados</summary>
       <form className="row" onSubmit={e => { e.preventDefault(); chat.send({ roll: rollForm(campaign, e.currentTarget) }); }}>
         <DiceFields campaign={campaign} /><button>Rolar</button>

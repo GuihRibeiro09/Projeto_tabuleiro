@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { supabase, SYSTEMS, type Campaign } from './supabase';
+import { useEffect, useRef, useState } from 'react';
+import { supabase, SYSTEMS, type Campaign, type Member } from './supabase';
+import { Settings } from './Settings';
 import { useTable } from './table';
 import { Board, type Tool } from './Board';
 import { Window, useWindows } from './Windows';
@@ -12,8 +13,10 @@ const TOOLS: Record<Tool, string> = { mover: 'Mover', revelar: 'Revelar névoa',
 const PLAYER_PANELS = { fichas: 'Fichas', imagens: 'Imagens' };
 const GM_PANELS = { cenas: 'Cenas', tokens: 'Tokens', turnos: 'Iniciativa', dados: 'Dados secretos', notas: 'Notas' };
 
-export function Room({ campaign, name, onBack }: { campaign: Campaign; name: string; onBack: () => void }) {
-  const [gm, setGm] = useState(false);
+export function Room({ campaign: initial, name, onBack }: { campaign: Campaign; name: string; onBack: () => void }) {
+  const [campaign, setCampaign] = useState(initial);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [userId, setUserId] = useState('');
   const [tool, setTool] = useState<Tool>('mover');
   const [zoom, setZoom] = useState(100);
   const [sceneId, setSceneId] = useState('');
@@ -22,31 +25,52 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
   const table = useTable(campaign.id, true);
   const chat = useChat(campaign, name);
   const windows = useWindows();
+  const me = members.find(m => m.user_id === userId);
+  const gm = me?.role === 'gm';
+  const owner = campaign.owner_id === userId;
+  const channel = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const active = table.scenes.find(s => s.active);
   const scene = gm ? table.scenes.find(s => s.id === sceneId) ?? active ?? table.scenes[0] : active;
-  const titles: Record<string, string> = gm ? { ...PLAYER_PANELS, ...GM_PANELS } : PLAYER_PANELS;
+  const titles: Record<string, string> = {
+    ...PLAYER_PANELS, ...(gm ? GM_PANELS : {}), ...(owner ? { config: '⚙ Sala' } : {}),
+  };
   const visible = (id: string) => !!windows.panels[id]?.open && !windows.panels[id].min;
 
+  async function loadRoom() {
+    const { data: auth } = await supabase.auth.getUser();
+    const [room, list] = await Promise.all([
+      supabase.from('campaigns').select('*').eq('id', campaign.id).maybeSingle(),
+      supabase.from('members').select('*').eq('campaign_id', campaign.id).order('name'),
+    ]);
+    if (!auth.user || room.error || list.error) return;
+    if (!room.data) { alert('Você não tem mais acesso a esta sala.'); return onBack(); }
+    setUserId(auth.user.id); setCampaign(room.data); setMembers(list.data);
+    table.refresh();
+  }
+  // O aviso não leva dados; cada um relê o que o banco permite.
   useEffect(() => {
-    supabase.auth.getUser().then(async ({ data }) => {
-      const me = await supabase.from('members').select('role')
-        .eq('campaign_id', campaign.id).eq('user_id', data.user?.id).maybeSingle();
-      setGm(me.data?.role === 'gm');
-    });
+    channel.current = supabase.channel(`config-${campaign.id}`)
+      .on('broadcast', { event: 'mudou' }, () => loadRoom())
+      .subscribe(status => { if (status === 'SUBSCRIBED') loadRoom(); });
+    loadRoom();
+    return () => { supabase.removeChannel(channel.current!); };
   }, [campaign.id]);
+  const changed = () => { channel.current?.send({ type: 'broadcast', event: 'mudou', payload: {} }); loadRoom(); };
+
   useEffect(() => {
     document.documentElement.dataset.system = campaign.system;
     return () => { delete document.documentElement.dataset.system; };
   }, [campaign.system]);
 
   const content: Record<string, () => React.ReactNode> = {
-    fichas: () => <Sheets campaign={campaign} onRoll={r => chat.send({ roll: r })} />,
+    fichas: () => <Sheets key={campaign.system} campaign={campaign} canEdit={gm || !!me?.can_sheets} onRoll={r => chat.send({ roll: r })} />,
     imagens: () => <Gallery campaign={campaign} gm={gm} active={visible('imagens')} onChange={table.reload} />,
     cenas: () => <ScenesPanel campaign={campaign} table={table} scene={scene} onPick={setSceneId} onMode={() => setTool('mover')} />,
-    tokens: () => <TokensPanel campaign={campaign} table={table} scene={scene} selected={selected} />,
+    tokens: () => <TokensPanel campaign={campaign} table={table} scene={scene} selected={selected} members={members} />,
     turnos: () => <Turns campaign={campaign} send={chat.send} />,
-    dados: () => <SecretDice campaign={campaign} send={chat.send} />,
+    dados: () => <SecretDice key={campaign.system} campaign={campaign} send={chat.send} />,
     notas: () => <Notes campaign={campaign} />,
+    config: () => <Settings campaign={campaign} members={members} onChange={changed} />,
   };
   const tools = (Object.keys(TOOLS) as Tool[]).filter(t => gm || t === 'mover' || t === 'medir');
   const minimized = Object.keys(titles).filter(id => windows.panels[id]?.open && windows.panels[id].min);
@@ -74,7 +98,9 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
         {scene ? <Board scene={scene} tokens={table.tokens.filter(t => t.scene_id === scene.id)} images={table.images}
           gm={gm} tool={tool} zoom={zoom} metric={campaign.system === 'dnd2024'} selected={selected}
           onSelect={id => { setSelected(id); if (visible('tokens')) windows.focus('tokens'); }}
-          onMove={(id, x, y) => table.commit(supabase.from('tokens').update({ x, y }).eq('id', id))}
+          canDrag={t => gm || (!!me?.can_move && t.owner_id === userId && !t.hidden)}
+          onMove={(id, x, y) => table.commit(gm ? supabase.from('tokens').update({ x, y }).eq('id', id)
+            : supabase.rpc('move_token', { token: id, new_x: x, new_y: y }))}
           onFog={revealed => table.commit(supabase.from('scenes').update({ revealed }).eq('id', scene.id))} />
           : <p className="empty">{gm ? 'Envie um mapa em Imagens e crie a primeira cena em Cenas.' : 'O narrador ainda não mostrou nenhuma cena.'}</p>}
         {minimized.length > 0 && <div className="taskbar">
@@ -84,7 +110,7 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
           </span>)}
         </div>}
       </div>
-      <aside className="chat" hidden={!chatOpen}><Chat campaign={campaign} chat={chat} /></aside>
+      <aside className="chat" hidden={!chatOpen}><Chat campaign={campaign} chat={chat} allowed={gm || !!me?.can_chat} /></aside>
       {Object.entries(titles).map(([id, title]) =>
         <Window key={id} id={id} title={title} windows={windows}>{content[id]()}</Window>)}
     </div>

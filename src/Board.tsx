@@ -7,11 +7,11 @@ type Point = { x: number; y: number };
 type Props = {
   scene: Scene; tokens: Token[]; images: Picture[]; gm: boolean; tool: Tool; zoom: number; metric: boolean;
   selected?: string; onSelect?: (id: string) => void;
-  onMove?: (id: string, x: number, y: number) => void; onFog?: (revealed: string[]) => void;
+  canDrag?: (t: Token) => boolean; onMove?: (id: string, x: number, y: number) => void; onFog?: (revealed: string[]) => void;
 };
 
 /** Mapa em unidades de casa da grade: 1 = um quadrado. */
-export function Board({ scene, tokens, images, gm, tool, zoom, metric, selected, onSelect, onMove, onFog }: Props) {
+export function Board({ scene, tokens, images, gm, tool, zoom, metric, selected, onSelect, canDrag = () => gm, onMove, onFog }: Props) {
   const map = images.find(i => i.id === scene.image_id)?.url;
   const [ratio, setRatio] = useState(1.5);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
@@ -43,14 +43,13 @@ export function Board({ scene, tokens, images, gm, tool, zoom, metric, selected,
   function down(e: PointerEvent<SVGSVGElement>) {
     const p = cell(e), id = (e.target as Element).closest('[data-token]')?.getAttribute('data-token');
     if (tool === 'medir') { e.currentTarget.setPointerCapture(e.pointerId); return setRuler({ a: p, b: p }); }
-    if (!gm) return;
     if (tool === 'mover') {
       const t = tokens.find(t => t.id === id);
-      if (!t) return;
+      if (!t || !canDrag(t)) return;
       onSelect?.(t.id);
       e.currentTarget.setPointerCapture(e.pointerId);
       setDrag({ id: t.id, x: t.x, y: t.y });
-    } else {
+    } else if (gm) {
       e.currentTarget.setPointerCapture(e.pointerId);
       setPaint(brush(new Set(scene.revealed), p));
     }
@@ -77,7 +76,7 @@ export function Board({ scene, tokens, images, gm, tool, zoom, metric, selected,
 
   return (
     <div className="board">
-      <svg viewBox={`0 0 ${cols} ${height}`} style={{ width: `${zoom}%`, touchAction: tool === 'mover' && !gm ? 'auto' : 'none' }}
+      <svg viewBox={`0 0 ${cols} ${height}`} style={{ width: `${zoom}%`, touchAction: tool === 'mover' && !tokens.some(canDrag) ? 'auto' : 'none' }}
         role="img" aria-label={`Cena ${scene.name}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <rect width={cols} height={height} fill="#3a3a40" />
         {map && <image href={map} width={cols} height={height} />}
