@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from './supabase';
+import { Logo } from './Brand';
 
 export function Login() {
   const [signup, setSignup] = useState(false);
@@ -14,8 +15,10 @@ export function Login() {
     setError(error?.message ?? '');
   }
   return (
-    <main>
-      <h1>Mesa RPG</h1>
+    <main className="login">
+      <Logo />
+      <p className="slogan">Sua mesa de RPG, onde a turma estiver.</p>
+      <div className="panel">
       <form onSubmit={submit} className="stack">
         {signup && <input name="name" placeholder="Seu nome" required />}
         <input name="email" type="email" placeholder="E-mail" required />
@@ -24,6 +27,7 @@ export function Login() {
       </form>
       <button className="link" onClick={() => setSignup(!signup)}>{signup ? 'Já tenho conta' : 'Criar uma conta'}</button>
       {error && <p role="alert">{error}</p>}
+      </div>
     </main>
   );
 }

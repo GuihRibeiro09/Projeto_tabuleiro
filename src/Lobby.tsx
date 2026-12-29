@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { supabase, SYSTEMS, type Campaign } from './supabase';
+import { Logo, Emblem } from './Brand';
 
-export function Lobby({ name, onOpen }: { name: string; onOpen: (c: Campaign) => void }) {
+export function Lobby({ name, userId, onOpen }: { name: string; userId: string; onOpen: (c: Campaign) => void }) {
   const [list, setList] = useState<Campaign[]>([]);
   const [error, setError] = useState('');
   async function load() {
@@ -25,12 +26,36 @@ export function Lobby({ name, onOpen }: { name: string; onOpen: (c: Campaign) =>
     setError(error?.message ?? '');
     if (!error) { form.reset(); load(); }
   }
+  async function destroy(c: Campaign) {
+    const typed = prompt(`Excluir "${c.name}" apaga fichas, chat, mapas e cenas de todos, sem volta.\n\nPara confirmar, digite o nome da sala:`);
+    if (typed === null) return;
+    if (typed.trim() !== c.name.trim()) return setError('O nome não confere. Nada foi apagado.');
+    // Os arquivos saem antes: depois de excluir a sala, ninguém teria permissão para apagá-los.
+    const images = await supabase.from('images').select('path').eq('campaign_id', c.id);
+    if (images.error) return setError(images.error.message);
+    if (images.data.length) {
+      const removed = await supabase.storage.from('galeria').remove(images.data.map(i => i.path));
+      if (removed.error) return setError(removed.error.message);
+    }
+    const { error } = await supabase.from('campaigns').delete().eq('id', c.id).select('id').single();
+    setError(error?.message ?? '');
+    load();
+  }
   return (
     <main>
-      <header><h1>Olá, {name}</h1><button onClick={() => supabase.auth.signOut()}>Sair</button></header>
+      <header className="top"><Logo /><button onClick={() => supabase.auth.signOut()}>Sair</button></header>
+      <p className="slogan">Olá, {name}. Qual é a aventura de hoje?</p>
       {error && <p role="alert">{error}</p>}
       <h2>Suas campanhas</h2>
-      {list.map(c => <button key={c.id} className="card" data-system={c.system} onClick={() => onOpen(c)}><b>{c.name}</b> {SYSTEMS[c.system]}</button>)}
+      {!list.length && <p>Nenhuma campanha ainda. Crie a primeira ou entre com um convite.</p>}
+      <div className="campaigns">
+        {list.map(c => <article key={c.id} data-system={c.system}>
+          <button className="card" onClick={() => onOpen(c)}>
+            <Emblem system={c.system} /><span><b>{c.name}</b>{SYSTEMS[c.system]}</span>
+          </button>
+          {c.owner_id === userId && <button className="delete" onClick={() => destroy(c)}>Excluir sala</button>}
+        </article>)}
+      </div>
       <h2>Entrar com convite</h2>
       <form onSubmit={join} className="stack"><input name="code" placeholder="Código do convite" required /><button>Entrar</button></form>
       <h2>Nova campanha</h2>

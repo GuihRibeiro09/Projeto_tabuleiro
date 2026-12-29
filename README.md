@@ -1,4 +1,4 @@
-# Mesa RPG
+# RGB Comics RPG
 
 1. Projeto Supabase: `mesa-rpg`.
 2. O banco já está criado no projeto `mesa-rpg` (SQL em `supabase/migrations`).

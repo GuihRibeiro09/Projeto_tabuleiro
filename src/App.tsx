@@ -17,5 +17,5 @@ export function App() {
   const name: string = session.user.user_metadata.name ?? 'Anônimo';
   return campaign
     ? <Room campaign={campaign} name={name} onBack={() => setCampaign(null)} />
-    : <Lobby name={name} onOpen={setCampaign} />;
+    : <Lobby name={name} userId={session.user.id} onOpen={setCampaign} />;
 }
