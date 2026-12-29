@@ -62,7 +62,7 @@ export function Gallery({ campaign, gm, active }: { campaign: Campaign; gm: bool
       {(['mapa', 'personagem'] as const).map(kind => <div key={kind}>
         <h2>{kind === 'mapa' ? 'Mapas' : 'Personagens'}</h2>
         <div className="gallery">
-          {images.filter(i => i.kind === kind).map(i => <figure key={i.id}>
+          {images.filter(i => i.kind === kind && (gm || i.visible)).map(i => <figure key={i.id}>
             <button className="thumb" onClick={() => setZoom(i)}><img src={i.url} alt={i.title} loading="lazy" /></button>
             <figcaption>{i.title}</figcaption>
             {gm && <div className="row">

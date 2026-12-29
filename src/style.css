@@ -75,3 +75,18 @@ figure { margin: 0; min-width: 0; }
 .save .row label { display: flex; gap: 6px; align-items: center; width: auto; }
 .save .row input[type=number] { width: 4.5em; padding-block: 4px; }
 @media (min-width: 900px) { main.with-window { margin: 0 448px 0 auto; } }
+.board { overflow: auto; max-height: 70dvh; border: 3px double var(--line); }
+.board svg { display: block; user-select: none; }
+.row input[type=range] { width: 8em; vertical-align: middle; }
+.vtt { position: fixed; inset: 0; z-index: 15; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 340px; background: var(--bg); }
+.vtt-top { grid-column: 1 / -1; margin: 0; padding: 6px 8px; align-items: center; border-bottom: 3px double var(--line); }
+.vtt-map { overflow: hidden; padding: 8px; min-height: 0; }
+.vtt-map .board { height: 100%; max-height: none; box-sizing: border-box; }
+.vtt-side { overflow: auto; padding: 0 10px 16px; border-left: 3px double var(--line); }
+.vtt-side fieldset { display: grid; gap: 8px; }
+.vtt-side ol { list-style: none; padding: 0; }
+.vtt-side li[aria-current=true] { background: var(--accent); color: var(--on); }
+@media (max-width: 799px) {
+  .vtt { grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); }
+  .vtt-side { border-left: 0; border-top: 3px double var(--line); }
+}

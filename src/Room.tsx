@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { supabase, SYSTEMS, type Campaign } from './supabase';
 import { Sheets } from './Sheets';
 import { Gallery } from './Gallery';
+import { GmTable } from './GmTable';
+import { PlayerScene } from './PlayerScene';
 import { FIELDS, roll, describe, type Roll } from './roll';
 
 type Message = { id: number; author: string; body: string | null; roll: Roll | null };
@@ -9,7 +11,8 @@ type Message = { id: number; author: string; body: string | null; roll: Roll | n
 export function Room({ campaign, name, onBack }: { campaign: Campaign; name: string; onBack: () => void }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'mesa' | 'fichas' | 'galeria'>('mesa');
+  const [tab, setTab] = useState<'mesa' | 'cena' | 'fichas' | 'galeria'>('mesa');
+  const [narrating, setNarrating] = useState(false);
   const [floating, setFloating] = useState(false);
   const [pos, setPos] = useState(() => ({ x: Math.max(16, window.innerWidth - 436), y: 16 }));
   const [gm, setGm] = useState(false);
@@ -79,8 +82,9 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
       <header><button onClick={onBack}>Voltar</button><h1>{campaign.name}</h1></header>
       <p>{SYSTEMS[campaign.system]}. Convite: <code>{campaign.invite_code}</code></p>
       <nav className="tabs">
-        {(['mesa', 'fichas', 'galeria'] as const).filter(t => !(floating && t === 'fichas')).map(t =>
-          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{{ mesa: 'Mesa', fichas: 'Fichas', galeria: 'Galeria' }[t]}</button>)}
+        {(['mesa', 'cena', 'fichas', 'galeria'] as const).filter(t => !(floating && t === 'fichas')).map(t =>
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{{ mesa: 'Mesa', cena: 'Cena', fichas: 'Fichas', galeria: 'Galeria' }[t]}</button>)}
+        {gm && <button onClick={() => { setFloating(false); setTab('mesa'); setNarrating(true); }}>Mesa do Narrador</button>}
         <button onClick={() => { setFloating(!floating); setTab('mesa'); }}>{floating ? 'Fechar janela' : 'Ficha em janela'}</button>
       </nav>
       <div className={floating ? 'window' : ''} hidden={!floating && tab !== 'fichas'}
@@ -88,6 +92,8 @@ export function Room({ campaign, name, onBack }: { campaign: Campaign; name: str
         {floating && <div className="bar" onPointerDown={drag}><b>Ficha</b><button onClick={() => setFloating(false)}>Fechar</button></div>}
         <div className="body"><Sheets campaign={campaign} onRoll={r => send({ roll: r })} /></div>
       </div>
+      {gm && narrating && <GmTable campaign={campaign} send={send} onClose={() => setNarrating(false)} />}
+      <div hidden={tab !== 'cena'}>{!narrating && <PlayerScene campaign={campaign} active={tab === 'cena'} />}</div>
       <div hidden={tab !== 'galeria'}><Gallery campaign={campaign} gm={gm} active={tab === 'galeria'} /></div>
       <div hidden={tab !== 'mesa'}>
       <ul ref={chat}>{messages.map(m => <li key={m.id}><b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
