@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { supabase, type Campaign } from './supabase';
+import { supabase, avatarUrl, type Campaign, type Profile } from './supabase';
 import { FIELDS, roll, describe, type Roll } from './roll';
 
-type Message = { id: number; author: string; body: string | null; roll: Roll | null };
+type Message = { id: number; user_id: string; author: string; body: string | null; roll: Roll | null };
 
 export function useChat(campaign: Campaign, name: string) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -45,16 +45,17 @@ export function rollForm(campaign: Campaign, form: HTMLFormElement): Roll {
   return roll(campaign.system, values, { advantage: d.has('advantage'), disadvantage: d.has('disadvantage'), specialty: d.has('specialty') });
 }
 
-export function Chat({ campaign, chat, allowed }: { campaign: Campaign; chat: ReturnType<typeof useChat>; allowed: boolean }) {
+export function Chat({ campaign, chat, allowed, profiles }: { campaign: Campaign; chat: ReturnType<typeof useChat>; allowed: boolean; profiles: Profile[] }) {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [chat.messages]);
+  const photo = (id: string) => avatarUrl(profiles.find(p => p.id === id)?.avatar_path);
   async function say(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget, body = String(new FormData(form).get('body')).trim();
     if (body && await chat.send({ body })) form.reset();
   }
   return <>
-    <ul ref={list}>{chat.messages.map(m => <li key={m.id}><b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
+    <ul ref={list}>{chat.messages.map(m => <li key={m.id}>{photo(m.user_id) && <img className="avatar" src={photo(m.user_id)} alt="" />}<b>{m.author}:</b> {m.roll ? describe(m.roll) : m.body}</li>)}</ul>
     {chat.error && <p role="alert">{chat.error}</p>}
     {!allowed && <p>O dono da sala desativou o chat e as rolagens para você.</p>}
     <form onSubmit={say} className="say" hidden={!allowed}><input name="body" placeholder="Mensagem" autoComplete="off" /><button>Enviar</button></form>

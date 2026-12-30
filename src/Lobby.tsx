@@ -3,7 +3,7 @@ import { supabase, SYSTEMS, type Campaign } from './supabase';
 import { Logo, Emblem } from './Brand';
 import { SettingsDialog } from './SettingsDialog';
 
-export function Lobby({ name, userId, onOpen }: { name: string; userId: string; onOpen: (c: Campaign) => void }) {
+export function Lobby({ name, userId, onOpen, onProfile }: { name: string; userId: string; onOpen: (c: Campaign) => void; onProfile: () => void }) {
   const [list, setList] = useState<Campaign[]>([]);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState('');
@@ -46,7 +46,7 @@ export function Lobby({ name, userId, onOpen }: { name: string; userId: string; 
   }
   return (
     <main>
-      <header className="top"><Logo /><button onClick={() => supabase.auth.signOut()}>Sair</button></header>
+      <header className="top"><Logo /><span className="actions"><button onClick={onProfile}>Meu perfil</button><button onClick={() => supabase.auth.signOut()}>Sair</button></span></header>
       <p className="slogan">Olá, {name}. Qual é a aventura de hoje?</p>
       {error && <p role="alert">{error}</p>}
       <h2>Suas campanhas</h2>

@@ -67,3 +67,8 @@ export function rollMage(o: { pool: number; difficulty?: number; specialty?: boo
   return { system: 'm20' as const, dice, difficulty, successes,
     success: successes > 0, botch: hits === 0 && ones > 0 };
 }
+
+/** Dado simples (moeda = 2 lados), usado no Commander. */
+export function rollDie(sides: number, rng = defaultRng) {
+  return { system: 'mtg' as const, sides, value: die(sides, rng) };
+}

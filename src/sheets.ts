@@ -19,6 +19,7 @@ const FIFTH: Block[] = [
 ];
 
 export const SHEETS: Record<System, Block[]> = {
+  mtg: [],
   dnd2024: [
     of('text', 'Personagem', 'Classe, Subclasse, Espécie, Antecedente, Alinhamento'),
     of('number', 'Valores de atributo', 'Força, Destreza, Constituição, Inteligência, Sabedoria, Carisma'),

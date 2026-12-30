@@ -8,3 +8,6 @@
 
 ## Android
 Depois de publicar o site (HTTPS), abra-o no Chrome do Android e toque em ⋮ > "Adicionar à tela inicial" > "Instalar".
+
+## Magic: Commander
+Cartas e imagens via [Scryfall](https://scryfall.com/docs/api). Projeto de fã, sem vínculo com a Wizards of the Coast.

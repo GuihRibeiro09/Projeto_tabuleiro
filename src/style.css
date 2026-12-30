@@ -137,3 +137,47 @@ figure { margin: 0; min-width: 0; }
 .settings .top { display: flex; margin-top: 0; }
 .settings fieldset { gap: 8px; }
 .settings > button, .settings form button { margin-top: 4px; }
+
+/* Perfil */
+.avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; vertical-align: middle; margin-right: 6px; flex: none; }
+.avatar.big { width: 96px; height: 96px; display: grid; place-content: center; background: var(--panel); border: 3px solid var(--accent); font: 2.4rem var(--title); }
+.photo { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 12px; }
+.photo label { flex: 1; min-width: 180px; }
+.mytable { display: flex; gap: 12px; align-items: center; padding: 10px; margin-bottom: 8px; background: var(--panel); border-left: 6px solid var(--accent); }
+.mytable span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .mytable b { display: block; }
+[data-system=mtg] { --accent: #4cc3a5; }
+.campaigns [data-system=mtg], .mytable[data-system=mtg] { --accent: #4cc3a5; }
+.mytable[data-system=dnd2024] { --accent: #e0574a; } .mytable[data-system=v5] { --accent: #e0243a; }
+.mytable[data-system=h5] { --accent: #f08a2a; } .mytable[data-system=m20] { --accent: #b79cf0; }
+:root[data-system=mtg] { --title: 'Cinzel', serif; --bg: #0f1715; --panel: #18231f; --ink: #eef2ea; --accent: #4cc3a5; --on: #06221b; --line: #4cc3a555; }
+/* Commander: cartas inteiras, sem cortes (regra de imagens do Scryfall) */
+.mtg { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+.seats { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.opponents { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.seat { border: 2px solid var(--line); border-radius: 6px; padding: 4px; min-width: 0; }
+.seat[aria-current=true] { border-color: var(--accent); }
+.seat.mine { flex: 1; display: flex; flex-direction: column; }
+.seatbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .95rem; }
+.seatbar button, .counter button { padding: 1px 8px; font-size: .85rem; }
+.counter { display: inline-flex; gap: 4px; align-items: center; margin-right: 8px; }
+.field { position: relative; height: 190px; --card: 62px; }
+.seat.mine .field { flex: 1; min-height: 280px; height: auto; --card: 86px; }
+.mcard { padding: 0; border: 0; background: none; width: var(--card, 80px); flex: none; }
+.mcard img, .preview img { display: block; width: 100%; border-radius: 4.75% / 3.5%; }
+.noimage { display: block; aspect-ratio: 63 / 88; border: 2px solid var(--line); padding: 4px; font-size: .7rem; }
+.field .mcard { position: absolute; touch-action: none; }
+.field .mcard.tapped { rotate: 90deg; }
+.mcard em { position: absolute; right: 2px; bottom: 16px; background: #000d; color: #fff; padding: 0 6px; border-radius: 8px; font-style: normal; }
+.hand { display: flex; gap: 6px; overflow-x: auto; min-height: 126px; flex: none; align-items: center; --card: 90px; }
+.damage { flex: none; }
+.modal { position: fixed; inset: 0; z-index: 50; background: #000c; display: grid; place-items: center; padding: 12px; }
+.modal > div { background: var(--panel); border: 3px double var(--accent); padding: 12px; width: min(560px, 100%); max-height: 92dvh; overflow: auto; box-sizing: border-box; }
+.modal header { display: flex; justify-content: space-between; gap: 8px; }
+.preview { width: min(260px, 70%); margin: 8px auto; }
+.grid { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); --card: 100%; }
+.taskbar.floating { position: fixed; left: 8px; bottom: 8px; z-index: 30; }
+@media (max-width: 799px) {
+  .field { height: 130px; --card: 48px; }
+  .seat.mine .field { min-height: 200px; --card: 58px; }
+  .hand { min-height: 100px; --card: 68px; }
+}

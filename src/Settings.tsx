@@ -23,7 +23,7 @@ export function Settings({ campaign, members, onChange }: Props) {
     if (name) room({ name }, 'Nome alterado.');
   }
   function changeSystem(system: System) {
-    if (confirm(`Mudar para ${SYSTEMS[system]}? As fichas continuam salvas, mas só os campos que existem no novo sistema aparecem.`))
+    if (confirm(`Mudar para ${SYSTEMS[system]}? As fichas e cartas continuam salvas, mas só os campos que existem no novo sistema aparecem.`))
       room({ system }, 'Sistema alterado.');
   }
   function remove(m: Member) {
